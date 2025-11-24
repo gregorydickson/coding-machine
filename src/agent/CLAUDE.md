@@ -6,6 +6,10 @@ Core components of the autonomous coding agent:
 - **config.py**: Configuration management with Pydantic
 - **logger.py**: Structured logging system
 - **models.py**: Core data models (Workplan, Task, TaskStatus)
+- **frontmatter.py**: YAML frontmatter parser for markdown files
+- **task_parser.py**: Markdown task list parser with structured acceptance criteria
+- **workplan_parser.py**: Complete workplan parser (combines frontmatter + tasks)
+- **workplan_validator.py**: Comprehensive workplan validation
 
 ## Design Patterns
 
@@ -217,9 +221,52 @@ if task.status == TaskStatus.COMPLETED:
 - **Logger**: Be careful with `exc_info=True` (could leak sensitive data)
 - **Models**: Validate all untrusted input (workplan files)
 
+### Parsing & Validation (frontmatter.py, task_parser.py, workplan_parser.py, workplan_validator.py)
+
+**Pattern**: Layered parsing with validation
+
+```python
+# Layer 1: Parse frontmatter
+from src.agent.frontmatter import parse_frontmatter
+metadata, remaining = parse_frontmatter(content)
+
+# Layer 2: Parse tasks
+from src.agent.task_parser import parse_tasks
+tasks = parse_tasks(remaining)
+
+# Layer 3: Combine into Workplan
+from src.agent.workplan_parser import parse_workplan
+workplan = parse_workplan("path/to/workplan.md")
+
+# Layer 4: Validate
+from src.agent.workplan_validator import WorkplanValidator
+validator = WorkplanValidator()
+result = validator.validate(workplan)
+```
+
+**Why**:
+- Separation of concerns (each parser has one job)
+- Easy to test each layer independently
+- Reusable components
+
+**Key Behaviors**:
+- **frontmatter.py**: Handles both `---\nkey: value\n---` and `---\n```yaml\n...\n```\n---` formats
+- **task_parser.py**: Extracts tasks from markdown lists, parses YAML acceptance criteria
+- **workplan_parser.py**: Required fields (id, title, base_directory), defaults for optional fields
+- **workplan_validator.py**: Checks for duplicate IDs, missing dependencies, circular deps, valid acceptance criteria
+
+**Critical Bug Fix**: Frontmatter parser must distinguish between frontmatter ```yaml blocks and task content ```yaml blocks. Check for exact pattern `---\n\`\`\`yaml` at start, not just presence of ```yaml anywhere in first 200 chars.
+
+**Validation Strategy**:
+- **Duplicate IDs**: Build set, check for duplicates
+- **Missing dependencies**: Build set of valid IDs, check all deps exist
+- **Circular dependencies**: DFS with recursion stack tracking
+- **Acceptance criteria**: Validate type field and known types (file_exists, tests_pass, command_succeeds, content_contains)
+
 ## Future Considerations
 
 - Add config hot-reload support
 - Add log rotation for long-running agents
 - Add model serialization for state persistence
 - Add config merging (defaults + user overrides)
+- Add support for more acceptance criterion types
