@@ -1,0 +1,23 @@
+base_directory: ~/auto-projects/
+logging_level: INFO
+retry_count: 3
+timeout: 300
+
+model_config:
+  haiku_model: claude-3-5-haiku-20241022
+  sonnet_model: claude-3-7-sonnet-20250219
+
+budget_config:
+  daily_token_limit: 1000000
+  halt_on_budget_exceeded: true
+  requests_per_minute: 50
+
+git_config:
+  isolated_repos: true
+  auto_commit: true
+  commit_per_task: true
+
+dependency_config:
+  auto_install_dependencies: true
+  use_virtual_env: true
+  validate_packages: true
