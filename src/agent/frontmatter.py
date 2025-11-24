@@ -44,12 +44,9 @@ def parse_frontmatter(content: str) -> tuple[dict[str, Any], str]:
     if not content or not content.strip():
         return {}, content
 
-    # Check if content starts with --- and contains ```yaml (code block format)
-    if content.startswith("---") and "```yaml" in content[:200]:
-        return _parse_code_block_frontmatter(content)
-
-    # Check for code block format after header
-    if "---\n```yaml" in content:
+    # Check for code block frontmatter format (---\n```yaml immediately after opening ---)
+    # Must check for the specific pattern to avoid false positives from ```yaml in task content
+    if content.startswith("---\n```yaml") or "---\n```yaml" in content[:100]:
         return _parse_code_block_frontmatter(content)
 
     # Try standard frontmatter format (--- at start)
