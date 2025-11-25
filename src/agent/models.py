@@ -3,8 +3,9 @@
 This module defines Pydantic models for workplans, tasks, and related entities.
 Models include validation for structured acceptance criteria and task dependencies.
 """
+from datetime import datetime
 from enum import Enum
-from typing import Any
+from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 
@@ -77,6 +78,27 @@ class Workplan(BaseModel):
         default_factory=dict,
         description="Additional metadata (author, dependencies, etc.)"
     )
+
+    class ConfigDict:
+        """Pydantic configuration."""
+        arbitrary_types_allowed = True
+
+
+class CompletionSummary(BaseModel):
+    """Summary of workplan completion.
+
+    Contains statistics and metadata about a completed workplan execution,
+    including timing, success rates, and task outcomes.
+    """
+
+    completed_at: datetime = Field(..., description="Timestamp when workplan completed")
+    total_tasks: int = Field(..., ge=0, description="Total number of tasks in workplan")
+    completed_tasks: int = Field(..., ge=0, description="Number of successfully completed tasks")
+    failed_tasks: int = Field(..., ge=0, description="Number of failed tasks")
+    total_duration: float = Field(..., ge=0.0, description="Total execution time in seconds")
+    success_rate: float = Field(..., ge=0.0, le=1.0, description="Success rate (0.0 to 1.0)")
+    workplan_path: Optional[str] = Field(default=None, description="Original workplan file path")
+    error_summary: Optional[str] = Field(default=None, description="Summary of errors if any")
 
     class ConfigDict:
         """Pydantic configuration."""
